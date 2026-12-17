@@ -105,8 +105,17 @@ extension ClientSession {
         lastGazeSent = -1
     }
 
-    func startGaze() {
-        guard gazeReader == nil else { return }
+    func clearGazeFrame() {
+        gazeFrame = nil
+        gazePreview?.hide()
+    }
+
+    func negotiateGaze(_ c: SessionCreated) {
+        guard config.captureEnabled, config.gazeSource != .off, gazeReader == nil else { return }
+        guard c.gaze == true else {
+            events.gazeStatus("This brain does not support gaze. Update it and reconnect.")
+            return
+        }
         let reader = GazeReader()
         gazeReader = reader
         reader.start(config.gazeSource)

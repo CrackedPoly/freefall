@@ -188,6 +188,26 @@ def test_only_the_latest_seq_can_change_gaze_and_hints_expire():
     asyncio.run(run())
 
 
+def test_gaze_waits_for_a_new_frame_after_a_privacy_hold():
+    async def run():
+        s = await session()
+        f = s.ring.newest()
+        await hint(s, [40, 50, 16])
+        assert s.gaze(f) == (40, 50, 16)
+        s.note_frames_held("password field")
+        await hint(s, [80, 60, 16])
+        assert s.gaze(f) is None
+        s.note_frames_held(None)
+        await hint(s, [120, 60, 16])
+        assert s.gaze(f) is None
+        s.media(HEADER.pack(1, 0.3, 3) + JPEG)
+        await hint(s, [160, 60, 16], seq=3)
+        assert s.gaze(s.ring.newest()) == (160, 60, 16)
+        await s.close()
+
+    asyncio.run(run())
+
+
 def test_live_gaze_moves_and_clears_on_static_screen_even_with_crop_backend():
     class Backend(FakeLiveBackend):
         prefers_crops = True

@@ -19,7 +19,8 @@ import Testing
         #expect(session.capabilities.contains("gaze"))
         var status = ""
         session.events.gazeStatus = { status = $0 }
-        session.handle(Envelope(type: EventType.sessionCreated, ts: 0, data: ["session": "s1", "brain": "older"]))
+        let reply = Envelope(type: EventType.sessionCreated, ts: 0, data: ["session": "s1", "brain": "older"])
+        session.negotiateGaze(try reply.payload(SessionCreated.self))
         #expect(session.gazeReader == nil)
         #expect(status.contains("Update"))
     }
@@ -31,6 +32,21 @@ import Testing
         #expect(caps.contains("gaze") && caps.contains("draw") && caps.contains("draw.visible"))
         cfg.captureEnabled = false
         #expect(!ClientSession(config: cfg).capabilities.contains("gaze"))
+    }
+
+    @MainActor @Test func aBriefPrivacyHoldStopsGazeBeforeItIsReported() async {
+        var cfg = SessionConfig()
+        cfg.gazeSource = .udp
+        let s = ClientSession(config: cfg)
+        s.gazeFrame = CapturedFrame(jpeg: Data(), seq: 1, ts: 1, width: 400, height: 200, display: map.display)
+        let capture = s.newCapturer()
+        capture.secureFields = { _ in .hold(.noBounds) }
+        #expect(capture.maskFields(.screen(front: nil)) == nil)
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        #expect(s.gazeFrame == nil)
+        #expect(capture.holdReported == nil)
     }
 
     @Test func globalToRetinaCropAndFreshness() throws {
