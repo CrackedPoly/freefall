@@ -1499,7 +1499,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="local | openai:gpt-6-luna | gemini-decision[:gemini-decision-2] | structured:<provider> | jev | nemotron",
     )
     r.add_argument("--text", help="task text")
-    r.add_argument("--gaze", choices=["beam", "udp"], help="mark your gaze on planner screenshots (off by default)")
+    r.add_argument(
+        "--gaze", choices=["beam", "fovea", "udp"], help="mark your gaze on planner screenshots (off by default)"
+    )
     r.add_argument(
         "--gaze-radius",
         type=int,
